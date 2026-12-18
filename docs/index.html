@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Clearance: pay, and get it back if the page was a scam</title>
+<link rel="icon" href="logo.svg" />
+<meta name="description" content="An open source GenLayer testnet demo. A GEN payment waits out a hold; if ChainPatrol blocks the page that asked for it inside the hold, a GenLayer round sends it back to the payer." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+/* Clearance: a customs desk. Slate paper, a stamp for each outcome: green CLEARED, red RETURNED, amber HELD. */
+:root {
+  --bg: #eef1f4; --card: #ffffff; --ink: #14202b; --soft: #4d5b68; --dim: #87939e; --line: #d8dee5; --line2: #c3ccd5;
+  --green: #17734a; --greenbg: #ddf1e6; --red: #b3352b; --redbg: #f7e0dd; --amber: #946200; --amberbg: #f6ead0; --blue: #24589c;
+  --head: "Space Grotesk", system-ui, sans-serif; --sans: "Inter", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--blue); }
+code, .mono { font-family: var(--mono); font-size: .86em; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+.bar { position: sticky; top: 0; z-index: 10; background: rgba(238, 241, 244, .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+.bar .wrap { display: flex; align-items: center; gap: 22px; height: 58px; }
+.brand { font: 700 21px var(--head); color: var(--ink); text-decoration: none; letter-spacing: -.01em; }
+.brand span { color: var(--green); }
+.nav { display: flex; gap: 18px; font-size: 14px; }
+.nav a { color: var(--soft); text-decoration: none; }
+.right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+.pill { font: 500 12px var(--mono); color: var(--soft); border: 1px solid var(--line2); border-radius: 999px; padding: 4px 10px; }
+.btn { font: 600 14px var(--sans); background: var(--ink); color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--line2); }
+.btn.small { padding: 6px 11px; font-size: 13px; }
+.btn:disabled { opacity: .5; cursor: wait; }
+@media (max-width: 760px) { .nav { display: none; } }
+.hero { padding: 54px 0 28px; display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: start; }
+@media (max-width: 860px) { .hero { grid-template-columns: 1fr; } }
+h1 { font: 700 44px/1.08 var(--head); margin: 0 0 16px; letter-spacing: -.02em; }
+h2 { font: 700 28px/1.2 var(--head); margin: 0 0 8px; }
+h3 { font: 700 18px/1.3 var(--head); margin: 0 0 6px; }
+.lede { font-size: 18px; color: var(--soft); margin: 0 0 16px; }
+.slip { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; font: 13px/1.75 var(--mono); white-space: pre-wrap; color: var(--soft); }
+.slip .k { color: var(--blue); } .slip .ok { color: var(--green); } .slip .no { color: var(--red); } .slip .wa { color: var(--amber); }
+section { padding: 34px 0; border-top: 1px solid var(--line); }
+.sub { color: var(--soft); margin: 0 0 20px; max-width: 780px; }
+.rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+@media (max-width: 860px) { .rules { grid-template-columns: 1fr 1fr; } }
+.rule { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.rule .n { font: 500 12px var(--mono); color: var(--dim); }
+.rule p { margin: 0; font-size: 13.5px; color: var(--soft); }
+.stamp { display: inline-block; font: 700 11.5px var(--mono); letter-spacing: .06em; padding: 2px 8px; border-radius: 4px; border: 1.5px solid currentColor; }
+.HELD { color: var(--amber); background: var(--amberbg); } .RELEASED { color: var(--green); background: var(--greenbg); }
+.REFUNDED, .RETURNED { color: var(--red); background: var(--redbg); }
+.list { display: grid; gap: 12px; }
+.pay { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+.pay .top { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.amt { font: 700 19px var(--head); }
+.meta { font-size: 13px; color: var(--dim); }
+.why { font-size: 13.5px; color: var(--soft); margin: 6px 0 0; }
+.acts { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+.forms { display: grid; grid-template-columns: 1.1fr 1fr; gap: 18px; }
+@media (max-width: 860px) { .forms { grid-template-columns: 1fr; } }
+.form { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; display: grid; gap: 10px; align-content: start; }
+label { font: 500 13px var(--sans); color: var(--soft); display: grid; gap: 4px; }
+input, select { font: 14px var(--sans); padding: 9px 10px; border: 1px solid var(--line2); border-radius: 8px; background: #fff; color: var(--ink); width: 100%; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.status { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 20; max-width: min(720px, 92vw); font-size: 14px; padding: 10px 16px; border-radius: 10px; background: var(--ink); color: #fff; display: none; }
+.status.show { display: block; } .status.good { background: var(--green); } .status.bad { background: var(--red); }
+footer { padding: 30px 0 60px; color: var(--dim); font-size: 13px; border-top: 1px solid var(--line); }
+.empty { color: var(--dim); font-style: italic; }
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="#">Clear<span>ance</span></a>
+  <nav class="nav"><a href="#how">The rule</a><a href="#pay">Pay</a><a href="#payments">Payments</a><a href="https://github.com/JspIIV/clearance">Code</a></nav>
+  <div class="right"><span class="pill">GenLayer Bradbury</span><button class="btn small" id="connect">Connect wallet</button></div>
+</div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <h1>Pay through a hold. If the page was a scam, the money comes back.</h1>
+      <p class="lede">Most crypto theft is a payment the victim made on purpose, to a page that looked right. Blocklists catch those pages, usually within hours, and by then the money is gone. Clearance puts those hours between paying and being paid.</p>
+      <p class="sub">You pay into the contract and name the page that asked you to pay. Nobody holds the key after that. Anyone can ask for a clearance: validators read ChainPatrol's public check for that page. Blocked before the hold ended, the payment goes back to you. Clean through the hold, it goes to the recipient. No model is asked anything, and nobody can settle it by hand except the recipient refunding you.</p>
+    </div>
+    <div class="slip"><span class="k">payment</span> 0.01 GEN to 0x8051...6258
+  page     base-careers.online
+  hold     1 hour
+
+<span class="k">clear</span>    asked by anybody
+  ChainPatrol    <span class="no">BLOCKED</span>
+  first blocked  before the hold ended
+<span class="k">result</span>   <span class="no">REFUNDED</span> to the payer
+
+<span class="k">payment</span> 0.01 GEN, page metamask.io
+  inside the hold  <span class="wa">ALLOWED, stays HELD</span>
+  after the hold   <span class="ok">RELEASED</span> to the recipient</div>
+  </div>
+
+  <section id="how">
+    <h2>The rule</h2>
+    <p class="sub">The rule uses the moment ChainPatrol first classified the page, not the moment someone happens to call. A page blocked before you paid refunds you; a page blocked only after the hold ended does not claw back a payment that already cleared.</p>
+    <div class="rules">
+      <div class="rule"><div class="n">blocked inside the hold</div><h3><span class="stamp REFUNDED">REFUNDED</span></h3><p>At once, to the payer, whoever asks.</p></div>
+      <div class="rule"><div class="n">hold over, not blocked in it</div><h3><span class="stamp RELEASED">RELEASED</span></h3><p>To the recipient. ALLOWED, UNKNOWN, or blocked later.</p></div>
+      <div class="rule"><div class="n">hold running, not blocked</div><h3><span class="stamp HELD">HELD</span></h3><p>Nothing moves. The check is recorded on the payment.</p></div>
+      <div class="rule"><div class="n">ChainPatrol unreadable</div><h3>nothing</h3><p>No money moves on an answer the contract cannot read. Ask again later.</p></div>
+    </div>
+    <p class="sub" style="margin-top:16px">Two doors stay open. The recipient can refund a held payment at any time. If nobody clears a payment for 14 days after its hold ends, the payer can reclaim it, so money never sits stuck behind a list that cannot be read.</p>
+  </section>
+
+  <section id="pay">
+    <h2>Pay</h2>
+    <p class="sub">Testnet GEN on GenLayer Bradbury. Name the page exactly as you were sent to it.</p>
+    <div class="forms">
+      <div class="form">
+        <label>Recipient address<input id="p-to" placeholder="0x..." /></label>
+        <label>The page that asked you to pay<input id="p-link" placeholder="shop.example/checkout" /></label>
+        <div class="row2">
+          <label>Amount in GEN<input id="p-amount" value="0.01" /></label>
+          <label>Hold, hours (1 to 720)<input id="p-hours" type="number" min="1" max="720" value="24" /></label>
+        </div>
+        <button class="btn" id="p-go">Pay into the hold</button>
+      </div>
+      <div class="form">
+        <h3>What each call costs you</h3>
+        <p class="meta" style="margin:0">Pay holds your GEN. Clear runs a GenLayer round that reads ChainPatrol; anybody can send it and pays only its fee. A clear inside the hold on a clean page changes nothing but the record. A settled payment ignores every later call.</p>
+        <p class="meta" id="held" style="margin:0"></p>
+        <p class="meta" style="margin:0">A settled payment is credited, not sent: a transfer only runs when the transaction that emits it pays for the message, so whoever settles cannot strand your GEN by skipping that fee. You withdraw your own credit, and the withdraw pays for its transfer.</p>
+        <div id="mine" style="display:none"><p class="meta" id="mine-amt" style="margin:0"></p><button class="btn small" id="w-go">Withdraw to my wallet</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="payments">
+    <h2>Payments</h2>
+    <div class="list" id="list"><p class="empty">Reading the contract ...</p></div>
+  </section>
+</main>
+<footer><div class="wrap">Contract <a id="addr" class="mono" target="_blank" rel="noopener"></a> on GenLayer Bradbury. Not affiliated with ChainPatrol; it reads ChainPatrol's public asset check. Testnet only.</div></footer>
+<div class="status" id="status"></div>
+<script type="module">
+import { createClient, abi } from "https://esm.sh/genlayer-js@2.1.0?bundle";
+import { testnetBradbury } from "https://esm.sh/genlayer-js@2.1.0/chains?bundle";
+import { parseEther, formatEther, AbiCoder } from "https://esm.sh/ethers@6.13.4";
+import { ownClear } from "./own.js";
+const AT = "0x0499fcCB50E39dCF8c4f373fed79a90dD6d8B477";
+const RPC = "https://rpc.bradbury.genlayer.com", CHAIN_RPC = "https://rpc.testnet-chain.genlayer.com";
+const EXPLORER = "https://scan.bradbury.genlayer.com";
+const CHAIN_ID_HEX = "0x107d";
+const CHAIN_PARAMS = { chainId: CHAIN_ID_HEX, chainName: "GenLayer Bradbury", nativeCurrency: { name: "GEN", symbol: "GEN", decimals: 18 }, rpcUrls: [CHAIN_RPC], blockExplorerUrls: [EXPLORER] };
+let account = null, eip1193 = null;
+const realFetch = window.fetch.bind(window);
+// The node answers reads only, so sends go to GenLayer Chain's own endpoint. The SDK quotes fees with an eth_call
+// that has no sender, which the node refuses from the zero address, so the connected account is filled in.
+// The node refuses CORS preflight but answers a plain POST, so its requests go as text/plain. Reads it refuses
+// as over its rate limit are asked again; sends are never repeated.
+window.fetch = async (input, init) => {
+  let url = input;
+  if (init && typeof init.body === "string") {
+    if (String(input).startsWith(RPC) && init.body.includes('"eth_send')) url = CHAIN_RPC;
+    if (account && init.body.includes('"eth_call"')) {
+      const body = JSON.parse(init.body);
+      for (const req of Array.isArray(body) ? body : [body]) if (req.method === "eth_call" && req.params?.[0] && !req.params[0].from) req.params[0].from = account;
+      init = { ...init, body: JSON.stringify(body) };
+    }
+  }
+  if (String(url).startsWith(RPC) && init) { const h = new Headers(init.headers || {}); h.set("content-type", "text/plain"); init = { ...init, headers: h }; }
+  const read = init && typeof init.body === "string" && !init.body.includes('"eth_send');
+  for (let i = 0; ; i++) {
+    const res = await realFetch(url, init);
+    if (!read || i >= 8 || !/rate limit|exceeds defined limit|"code":-32603/i.test(await res.clone().text())) return res;
+    await new Promise((r) => setTimeout(r, 1200 * (i + 1) + Math.random() * 800));
+  }
+};
+const reader = createClient({ chain: testnetBradbury, endpoint: RPC });
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const short = (a) => (a ? `${String(a).slice(0, 6)}...${String(a).slice(-4)}` : "");
+const gen = (wei) => formatEther(BigInt(wei || 0)).replace(/\.0$/, "") + " GEN";
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const when = (t) => new Date(t * 1000).toISOString().slice(0, 16).replace("T", " ") + " UTC";
+const GRACE = 14 * 86400;
+let timer = null;
+function say(text, tone = "") { const s = $("status"); s.textContent = text; s.className = "status show " + tone; clearTimeout(timer); if (tone !== "busy") timer = setTimeout(() => (s.className = "status"), 10000); }
+function reasonOf(e) {
+  if (e?.code === 4001 || e?.code === "ACTION_REJECTED") return "Rejected in the wallet.";
+  return (e?.shortMessage || e?.message || String(e)).slice(0, 220);
+}
+const view = async (fn, args = []) => reader.readContract({ address: AT, functionName: fn, args });
+$("addr").textContent = AT; $("addr").href = EXPLORER + "/address/" + AT;
+async function ensureWallet() {
+  eip1193 = window.ethereum;
+  if (!eip1193) throw new Error("No wallet found. Reading needs none; to pay or clear, use a browser with MetaMask.");
+  if (!account) { const a = await eip1193.request({ method: "eth_requestAccounts" }); account = a && a[0] && a[0].toLowerCase(); $("connect").textContent = short(account); }
+  const cur = await eip1193.request({ method: "eth_chainId" });
+  if (String(cur).toLowerCase() !== CHAIN_ID_HEX) {
+    try { await eip1193.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_ID_HEX }] }); }
+    catch (err) { if (err && (err.code === 4902 || err.code === -32603)) await eip1193.request({ method: "wallet_addEthereumChain", params: [CHAIN_PARAMS] }); else throw err; }
+  }
+  return createClient({ chain: testnetBradbury, endpoint: RPC, account, provider: eip1193 });
+}
+$("connect").onclick = async () => { try { await ensureWallet(); say("Connected " + short(account) + " on GenLayer Bradbury.", "good"); draw(); } catch (e) { say(reasonOf(e), "bad"); } };
+
+function payHtml(p) {
+  const now = Date.now() / 1000;
+  const r = p.ruling || p.last_check || null;
+  const acts = [];
+  if (p.state === "HELD") {
+    acts.push(`<button class="btn small" data-act="clear" data-id="${esc(p.id)}">Clear</button>`);
+    if (account === p.recipient) acts.push(`<button class="btn small ghost" data-act="refund" data-id="${esc(p.id)}">Refund the payer</button>`);
+    if (account === p.payer && now >= p.hold_end + GRACE) acts.push(`<button class="btn small ghost" data-act="reclaim" data-id="${esc(p.id)}">Reclaim</button>`);
+  }
+  const hold = p.state === "HELD" ? (now < p.hold_end ? `hold ends ${when(p.hold_end)}` : `hold ended ${when(p.hold_end)}, ready to clear`) : `settled ${when(p.settled_at)}, ${gen(p.amount)} credited to ${short(p.paid_to)}`;
+  return `<div class="pay"><div class="top"><span class="amt">${esc(gen(p.amount))}</span><span class="stamp ${esc(p.state)}">${esc(p.state)}</span>
+    <h3 style="margin:0">#${esc(p.id)} <span class="mono">${esc(p.link)}</span></h3></div>
+    <div class="meta">from ${esc(short(p.payer))} to ${esc(short(p.recipient))} · ${esc(p.hold_hours)} h hold · ${esc(hold)}${p.checks ? " · checked " + esc(p.checks) + " times" : ""}</div>
+    ${r && r.why ? `<p class="why">${esc(r.why)}</p>` : r && r.action ? `<p class="why">${esc(r.action.replaceAll("_", " ").toLowerCase())}</p>` : ""}
+    ${r && r.evidence ? `<p class="meta mono" style="margin:2px 0 0">evidence ${esc(r.evidence)}</p>` : ""}
+    ${acts.length ? `<div class="acts">${acts.join("")}</div>` : ""}</div>`;
+}
+async function draw() {
+  try {
+    const pg = JSON.parse(await view("page", [0, 50]));
+    $("held").textContent = `${pg.total} payments. Held right now: ${gen(await view("held"))}. Settled, not yet withdrawn: ${gen(await view("owed_total"))}.`;
+    const mine = account ? BigInt(await view("owed_to", [account])) : 0n;
+    $("mine").style.display = mine > 0n ? "" : "none";
+    $("mine-amt").textContent = mine > 0n ? `Credited to you: ${gen(mine)}.` : "";
+    $("list").innerHTML = pg.items.map(payHtml).join("") || '<p class="empty">No payments yet.</p>';
+  } catch (e) { $("list").innerHTML = `<p class="empty">Could not read the contract: ${esc(reasonOf(e))}</p>`; }
+}
+$("list").addEventListener("click", (ev) => {
+  const b = ev.target.closest("button[data-act]");
+  if (!b) return;
+  const what = { clear: "Clear, validators are reading ChainPatrol", refund: "Refund", reclaim: "Reclaim" }[b.dataset.act];
+  write(b, what, b.dataset.act, [b.dataset.id], 0n, b.dataset.id);
+});
+
+async function follow(hash, what, id) {
+  for (let i = 0; i < 120; i++) {
+    await sleep(6000);
+    let tx = null; try { tx = await reader.getTransaction({ hash }); } catch {}
+    const name = String(tx?.statusName || "");
+    say(`${what}: ${name || "sent"} ...`, "busy");
+    if (["ACCEPTED", "FINALIZED"].includes(name)) {
+      if (what.startsWith("Clear")) {
+        let r = { text: "its result could not be read yet", mine: false };
+        try {
+          const rc = await reader.request({ method: "gen_getTransactionReceipt", params: [{ txID: hash }] });
+          r = await ownClear(rc, id, async (i) => JSON.parse(await view("get", [i])), abi.calldata.decode);
+        } catch {}
+        say(`Payment ${id}: ${r.text}`, r.mine ? "good" : "");
+      } else if (id) {
+        const p = JSON.parse(await view("get", [String(id)]));
+        say(`Payment ${id} is now ${p.state}.`, p.state === "HELD" ? "bad" : "good");
+      } else if (what === "Withdraw") {
+        const left = BigInt(await view("owed_to", [account]));
+        say(left === 0n ? "Withdrawn. The transfer runs once the transaction is final, about a minute." : `Still credited: ${gen(left)}.`, left === 0n ? "good" : "bad");
+      } else say(`${what}: ${name}. The list below is updated.`, "good");
+      await draw(); return;
+    }
+    if (["UNDETERMINED", "CANCELED", "LEADER_TIMEOUT", "VALIDATORS_TIMEOUT"].includes(name)) { say(`${what}: ${name}. Nothing changed; you can try again.`, "bad"); return; }
+  }
+}
+// A withdraw emits one transfer, which runs only if this transaction pays for the message (messageType 0, sent on
+// finality). Every other call sends no GEN and needs only the plain fee.
+async function feesFor(gl, transferTo) {
+  if (!transferTo) { const q = await gl.estimateTransactionFees({}); return { distribution: q.distribution, feeValue: q.feeValue }; }
+  const gasLimit = 100000n, maxGasPrice = 1000000000n, budget = gasLimit * maxGasPrice;
+  const feeParams = AbiCoder.defaultAbiCoder().encode(["uint256", "uint256"], [gasLimit, maxGasPrice]);
+  const messageAllocations = [{ messageType: 0, onAcceptance: false, recipient: transferTo, budget, feeParams }];
+  const q = await gl.estimateTransactionFees({ totalMessageFees: budget, messageAllocations });
+  return { distribution: q.distribution, feeValue: q.feeValue, messageAllocations };
+}
+async function write(btn, what, fn, args, value = 0n, id = null) {
+  btn.disabled = true;
+  try {
+    const gl = await ensureWallet();
+    const fees = await feesFor(gl, fn === "withdraw" ? account : null);
+    say("Approve in your wallet ...", "busy");
+    const hash = await gl.writeContract({ address: AT, functionName: fn, args, value, fees });
+    await follow(hash, what, id);
+  } catch (e) { say(reasonOf(e), "bad"); }
+  btn.disabled = false;
+}
+$("w-go").onclick = () => write($("w-go"), "Withdraw", "withdraw", []);
+$("p-go").onclick = () => {
+  const to = $("p-to").value.trim(), link = $("p-link").value.trim();
+  const hours = Math.round(Number($("p-hours").value || 24));
+  if (!/^0x[0-9a-fA-F]{40}$/.test(to)) return say("Give the recipient as a 0x address.", "bad");
+  if (!link) return say("Name the page that asked you to pay.", "bad");
+  if (!(hours >= 1 && hours <= 720)) return say("The hold is 1 to 720 hours.", "bad");
+  let value; try { value = parseEther(String($("p-amount").value || "0")); } catch { return say("Give the amount in GEN, like 0.01.", "bad"); }
+  if (value <= 0n) return say("Give an amount above zero.", "bad");
+  write($("p-go"), "Paying", "pay", [to, link, hours], value);
+};
+if (window.ethereum) window.ethereum.request({ method: "eth_accounts" }).then((a) => { if (a && a[0]) { account = a[0].toLowerCase(); $("connect").textContent = short(account); draw(); } }).catch(() => {});
+draw();
+</script>
+</body>
+</html>

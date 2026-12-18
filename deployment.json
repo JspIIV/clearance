@@ -1,0 +1,8 @@
+{
+  "network": "genlayer testnet bradbury phase 3",
+  "address": "0x0499fcCB50E39dCF8c4f373fed79a90dD6d8B477",
+  "tx": "0x9c6063622628d7e3e79e17f1e2a7ff9bc2bfb4aea5a2b91a54edf5d608111569",
+  "deployer": "0x80519c53f10D731e4FF83A7d9ACd69cF98da6258",
+  "deployed_at": "2026-12-18T20:41:54.505Z",
+  "explorer": "https://scan.bradbury.genlayer.com/address/0x0499fcCB50E39dCF8c4f373fed79a90dD6d8B477"
+}

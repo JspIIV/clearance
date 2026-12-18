@@ -1,0 +1,17 @@
+{
+  "name": "clearance",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Clearance: a GEN payment held through a hold window and refunded to the payer if ChainPatrol blocks the page that asked for it. Settled by a GenLayer round, no model",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/JspIIV/clearance.git" },
+  "scripts": {
+    "test": "python tests/clearance_rules.py",
+    "test:live": "python tests/clearance_rules.py --live"
+  },
+  "dependencies": {
+    "ethers": "^6.17.0",
+    "genlayer-js": "^2.1.0"
+  }
+}

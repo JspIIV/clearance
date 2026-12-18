@@ -1,0 +1,29 @@
+Clearance, proven on GenLayer Bradbury with real GEN and real ChainPatrol listings
+  contract 0x1d3Be9CBD4E1F27C4D07D567fdE5874322a37EA6 | payer ppub 0x0b57877ec84d96b672cd47d8ea4424283fdb9f6c | recipient padv 0x80519c53f10d731e4ff83a7d9acd69cf98da6258
+
+1. a page ChainPatrol blocks: the payment goes back to the payer, and only once
+  PASS  the payment is held | payment 1, 0.01 GEN
+  PASS  the payment is REFUNDED to the payer | ChainPatrol first blocked base-careers.online at 2026-12-18T14:16:57.836Z, before the hold ended. The payment goes back to the payer.
+  PASS  the refund records the ChainPatrol status and first classification
+  PASS  two overlapping clears moved the money once | settled by 0x80519c53f10d731e4ff83a7d9acd69cf98da6258; the other clear found it already settled
+
+2. a page ChainPatrol allows, inside its hold: nothing moves
+  PASS  clearing inside the hold leaves it HELD and records the check | ChainPatrol does not block metamask.io (ALLOWED) and the hold runs 3579 s more. The payment stays held.
+
+3. the recipient refunds a payment itself
+  PASS  the payer cannot refund through the recipient's door
+  PASS  the recipient's refund sends it back to the payer
+
+4. refusals hand the value straight back
+  PASS  neither refused payment was stored | 3 payments stored
+
+5. the hold ends: the allowed page's payment goes to the recipient
+  waiting 58 min for the hold to end
+  PASS  after the hold the payment is RELEASED to the recipient, cleared by the payer | The hold is over and ChainPatrol did not block metamask.io inside it (ALLOWED). The payment goes to the recipient.
+  FAIL  the recipient's real balance rose by exactly the payment | 0.0 GEN
+
+6. the books
+  PASS  held() equals the sum of the payments still held | 0.0 GEN held
+  PASS  a settled payment cannot be cleared again
+
+11/12 checks passed

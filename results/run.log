@@ -1,0 +1,36 @@
+Clearance, proven on GenLayer Bradbury with real GEN and real ChainPatrol listings
+  contract 0x0499fcCB50E39dCF8c4f373fed79a90dD6d8B477 | payer ppub 0x0b57877ec84d96b672cd47d8ea4424283fdb9f6c | recipient padv 0x80519c53f10d731e4ff83a7d9acd69cf98da6258
+
+1. a page ChainPatrol blocks: the payment goes back to the payer, and only once
+  PASS  the payment is held | payment 1, 0.01 GEN
+  PASS  the payment is REFUNDED to the payer | ChainPatrol first blocked base-careers.online at 2026-12-18T14:16:57.836Z, before the hold ended. The payment goes back to the payer.
+  PASS  the refund is credited to the payer, not sent by whoever cleared | 0.01 GEN
+  PASS  the refund records the ChainPatrol status and first classification
+  PASS  two overlapping clears moved the money once | settled by 0x80519c53f10d731e4ff83a7d9acd69cf98da6258; the other clear found it already settled
+
+2. a page ChainPatrol allows, inside its hold: nothing moves
+  PASS  clearing inside the hold leaves it HELD and records the check | ChainPatrol does not block metamask.io (ALLOWED) and the hold runs 3571 s more. The payment stays held.
+
+3. the recipient refunds a payment itself
+  PASS  the payer cannot refund through the recipient's door
+  PASS  the recipient's refund sends it back to the payer
+
+4. refusals credit the value back to the sender
+  PASS  neither refused payment was stored | 3 payments stored
+
+5. the hold ends: the allowed page's payment goes to the recipient
+  waiting 58 min for the hold to end
+  PASS  after the hold the payment is RELEASED to the recipient, cleared by the payer | The hold is over and ChainPatrol did not block metamask.io inside it (ALLOWED). The payment goes to the recipient.
+  PASS  the release is credited to the recipient | 0.01 GEN
+
+6. each party withdraws its own credit, paying for the transfer
+  PASS  the recipient withdraws 0.01 GEN: it leaves the contract and reaches the wallet | contract -0.01 GEN, wallet +0.009967805659998706 GEN after its own fee, tx 0x7cde2dffc666364ca0fa62377de122202066341ff8bee3d85cf4c2a191ad1bc3
+  PASS  the payer withdraws 0.04 GEN: it leaves the contract and reaches the wallet | contract -0.04 GEN, wallet +0.039969024719998706 GEN after its own fee, tx 0x400eb7da4051813cfed4be6d64e57e656a146598fd9265925b3e5dd7f851c99d
+  PASS  a second withdraw finds nothing to send
+
+7. the books
+  PASS  held() equals the sum of the payments still held | 0.0 GEN held
+  PASS  the contract keeps exactly what is held plus what is credited, nothing stranded | balance 0.0 GEN = held 0.0 GEN + credited 0.0 GEN
+  PASS  a settled payment cannot be cleared again
+
+17/17 checks passed
