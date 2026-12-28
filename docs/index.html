@@ -91,7 +91,7 @@ footer { padding: 30px 0 60px; color: var(--dim); font-size: 13px; border-top: 1
 
 <span class="k">clear</span>    asked by anybody
   ChainPatrol    <span class="no">BLOCKED</span>
-  first blocked  before the hold ended
+  blocked since  before the hold ended
 <span class="k">result</span>   <span class="no">REFUNDED</span> to the payer
 
 <span class="k">payment</span> 0.01 GEN, page metamask.io
@@ -101,7 +101,7 @@ footer { padding: 30px 0 60px; color: var(--dim); font-size: 13px; border-top: 1
 
   <section id="how">
     <h2>The rule</h2>
-    <p class="sub">The rule uses the moment ChainPatrol first classified the page, not the moment someone happens to call. A page blocked before you paid refunds you; a page blocked only after the hold ended does not claw back a payment that already cleared.</p>
+    <p class="sub">The rule uses the moment the block on the page began, not the moment someone happens to call. A page blocked before you paid refunds you; a page blocked only after the hold ended does not claw back a payment that already cleared. Being paid? Check the page named on the payment, and deliver only once it is RELEASED.</p>
     <div class="rules">
       <div class="rule"><div class="n">blocked inside the hold</div><h3><span class="stamp REFUNDED">REFUNDED</span></h3><p>At once, to the payer, whoever asks.</p></div>
       <div class="rule"><div class="n">hold over, not blocked in it</div><h3><span class="stamp RELEASED">RELEASED</span></h3><p>To the recipient. ALLOWED, UNKNOWN, or blocked later.</p></div>
@@ -146,7 +146,7 @@ import { createClient, abi } from "https://esm.sh/genlayer-js@2.1.0?bundle";
 import { testnetBradbury } from "https://esm.sh/genlayer-js@2.1.0/chains?bundle";
 import { parseEther, formatEther, AbiCoder } from "https://esm.sh/ethers@6.13.4";
 import { ownClear } from "./own.js";
-const AT = "0x0499fcCB50E39dCF8c4f373fed79a90dD6d8B477";
+const AT = "0x1fad965a27De0E5c27E31b72C8f71CDA218f100E";
 const RPC = "https://rpc.bradbury.genlayer.com", CHAIN_RPC = "https://rpc.testnet-chain.genlayer.com";
 const EXPLORER = "https://scan.bradbury.genlayer.com";
 const CHAIN_ID_HEX = "0x107d";

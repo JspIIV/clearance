@@ -90,7 +90,7 @@ for (const k of ['clear_blocked_a', 'clear_blocked_b']) await step(k, null, null
 const b = await get(idB);
 check('the payment is REFUNDED to the payer', b.state === 'REFUNDED' && b.paid_to === PAYER, String(b.ruling?.why || '').slice(0, 200));
 check('the refund is credited to the payer, not sent by whoever cleared', BigInt(await read('owed_to', [PAYER])) >= AMOUNT, gen(BigInt(await read('owed_to', [PAYER]))));
-check('the refund records the ChainPatrol status and first classification', b.ruling?.status === 'BLOCKED' && /^2026-/.test(b.ruling?.classified_at) && /^[0-9a-f]{64}$/.test(b.ruling?.evidence));
+check('the refund records the ChainPatrol status and when the block began', b.ruling?.status === 'BLOCKED' && /^2026-/.test(b.ruling?.blocked_since) && /^[0-9a-f]{64}$/.test(b.ruling?.evidence));
 st.payer_after_refund = String(await balance(PAYER)); save();
 check('two overlapping clears moved the money once', b.state === 'REFUNDED' && b.settled_by && [st.clear_blocked_a.status, st.clear_blocked_b.status].every((s) => s === 'ACCEPTED' || s === 'FINALIZED'),
   `settled by ${b.settled_by}; the other clear found it already settled`);
@@ -125,7 +125,9 @@ if (c0.state === 'HELD') {
 }
 if (!st.shop_before_release) { st.shop_before_release = String(await balance(SHOP)); save(); }
 await step('clear_clean_late', payer, 'clear', [idC]);
-const c2 = await get(idC);
+let c2 = await get(idC);
+// A read right after ACCEPTED can still show the state before it.
+for (let i = 0; i < 12 && c2.state === 'HELD'; i++) { await sleep(5000); c2 = await get(idC); }
 check('after the hold the payment is RELEASED to the recipient, cleared by the payer', c2.state === 'RELEASED' && c2.paid_to === SHOP, String(c2.ruling?.why || '').slice(0, 200));
 check('the release is credited to the recipient', BigInt(await read('owed_to', [SHOP])) >= AMOUNT, gen(BigInt(await read('owed_to', [SHOP]))));
 

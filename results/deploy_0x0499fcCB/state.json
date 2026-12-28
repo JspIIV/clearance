@@ -1,0 +1,268 @@
+{
+  "transcript": [
+    "Clearance, proven on GenLayer Bradbury with real GEN and real ChainPatrol listings",
+    "  contract 0x0499fcCB50E39dCF8c4f373fed79a90dD6d8B477 | payer ppub 0x0b57877ec84d96b672cd47d8ea4424283fdb9f6c | recipient padv 0x80519c53f10d731e4ff83a7d9acd69cf98da6258",
+    "\n1. a page ChainPatrol blocks: the payment goes back to the payer, and only once",
+    "  PASS  the payment is held | payment 1, 0.01 GEN",
+    "  PASS  the payment is REFUNDED to the payer | ChainPatrol first blocked base-careers.online at 2026-12-18T14:16:57.836Z, before the hold ended. The payment goes back to the payer.",
+    "  PASS  the refund is credited to the payer, not sent by whoever cleared | 0.01 GEN",
+    "  PASS  the refund records the ChainPatrol status and first classification",
+    "  PASS  two overlapping clears moved the money once | settled by 0x80519c53f10d731e4ff83a7d9acd69cf98da6258; the other clear found it already settled",
+    "\n2. a page ChainPatrol allows, inside its hold: nothing moves",
+    "  PASS  clearing inside the hold leaves it HELD and records the check | ChainPatrol does not block metamask.io (ALLOWED) and the hold runs 3571 s more. The payment stays held.",
+    "\n3. the recipient refunds a payment itself",
+    "  PASS  the payer cannot refund through the recipient's door",
+    "  PASS  the recipient's refund sends it back to the payer",
+    "\n4. refusals credit the value back to the sender",
+    "  PASS  neither refused payment was stored | 3 payments stored",
+    "\n5. the hold ends: the allowed page's payment goes to the recipient",
+    "  waiting 58 min for the hold to end",
+    "  PASS  after the hold the payment is RELEASED to the recipient, cleared by the payer | The hold is over and ChainPatrol did not block metamask.io inside it (ALLOWED). The payment goes to the recipient.",
+    "  PASS  the release is credited to the recipient | 0.01 GEN",
+    "\n6. each party withdraws its own credit, paying for the transfer",
+    "  PASS  the recipient withdraws 0.01 GEN: it leaves the contract and reaches the wallet | contract -0.01 GEN, wallet +0.009967805659998706 GEN after its own fee, tx 0x7cde2dffc666364ca0fa62377de122202066341ff8bee3d85cf4c2a191ad1bc3",
+    "  PASS  the payer withdraws 0.04 GEN: it leaves the contract and reaches the wallet | contract -0.04 GEN, wallet +0.039969024719998706 GEN after its own fee, tx 0x400eb7da4051813cfed4be6d64e57e656a146598fd9265925b3e5dd7f851c99d",
+    "  PASS  a second withdraw finds nothing to send",
+    "\n7. the books",
+    "  PASS  held() equals the sum of the payments still held | 0.0 GEN held",
+    "  PASS  the contract keeps exactly what is held plus what is credited, nothing stranded | balance 0.0 GEN = held 0.0 GEN + credited 0.0 GEN",
+    "  PASS  a settled payment cannot be cleared again",
+    "\n17/17 checks passed"
+  ],
+  "checks": [
+    {
+      "label": "the payment is held",
+      "ok": true,
+      "detail": "payment 1, 0.01 GEN"
+    },
+    {
+      "label": "the payment is REFUNDED to the payer",
+      "ok": true,
+      "detail": "ChainPatrol first blocked base-careers.online at 2026-12-18T14:16:57.836Z, before the hold ended. The payment goes back to the payer."
+    },
+    {
+      "label": "the refund is credited to the payer, not sent by whoever cleared",
+      "ok": true,
+      "detail": "0.01 GEN"
+    },
+    {
+      "label": "the refund records the ChainPatrol status and first classification",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "two overlapping clears moved the money once",
+      "ok": true,
+      "detail": "settled by 0x80519c53f10d731e4ff83a7d9acd69cf98da6258; the other clear found it already settled"
+    },
+    {
+      "label": "clearing inside the hold leaves it HELD and records the check",
+      "ok": true,
+      "detail": "ChainPatrol does not block metamask.io (ALLOWED) and the hold runs 3571 s more. The payment stays held."
+    },
+    {
+      "label": "the payer cannot refund through the recipient's door",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "the recipient's refund sends it back to the payer",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "neither refused payment was stored",
+      "ok": true,
+      "detail": "3 payments stored"
+    },
+    {
+      "label": "after the hold the payment is RELEASED to the recipient, cleared by the payer",
+      "ok": true,
+      "detail": "The hold is over and ChainPatrol did not block metamask.io inside it (ALLOWED). The payment goes to the recipient."
+    },
+    {
+      "label": "the release is credited to the recipient",
+      "ok": true,
+      "detail": "0.01 GEN"
+    },
+    {
+      "label": "the recipient withdraws 0.01 GEN: it leaves the contract and reaches the wallet",
+      "ok": true,
+      "detail": "contract -0.01 GEN, wallet +0.009967805659998706 GEN after its own fee, tx 0x7cde2dffc666364ca0fa62377de122202066341ff8bee3d85cf4c2a191ad1bc3"
+    },
+    {
+      "label": "the payer withdraws 0.04 GEN: it leaves the contract and reaches the wallet",
+      "ok": true,
+      "detail": "contract -0.04 GEN, wallet +0.039969024719998706 GEN after its own fee, tx 0x400eb7da4051813cfed4be6d64e57e656a146598fd9265925b3e5dd7f851c99d"
+    },
+    {
+      "label": "a second withdraw finds nothing to send",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "label": "held() equals the sum of the payments still held",
+      "ok": true,
+      "detail": "0.0 GEN held"
+    },
+    {
+      "label": "the contract keeps exactly what is held plus what is credited, nothing stranded",
+      "ok": true,
+      "detail": "balance 0.0 GEN = held 0.0 GEN + credited 0.0 GEN"
+    },
+    {
+      "label": "a settled payment cannot be cleared again",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "txs": [
+    {
+      "label": "pay_blocked",
+      "hash": "0x8b43edf18edb05ccde34a3b0468c4288b04bec398c1624df2f73bd232acb2e66"
+    },
+    {
+      "label": "clear_blocked_a",
+      "hash": "0x87f75db4ed643a500affaabf4e0a3bf0c4c1eaa07b64b88a497c5265dd7bf569"
+    },
+    {
+      "label": "clear_blocked_b",
+      "hash": "0xaa6e968c79b7100161f1358e43dbcd5184c960e508b01876736fdbf53932143a"
+    },
+    {
+      "label": "pay_clean",
+      "hash": "0x69445b99efd7dfca160510fed3d4f040a20d4aba617df8384b807c589e03d039"
+    },
+    {
+      "label": "clear_clean_early",
+      "hash": "0xccd592f018ab2fbf8cb9469c43ecbf525e6070744296ccc2a42d7173b9407ebf"
+    },
+    {
+      "label": "pay_refund",
+      "hash": "0x06d11fc6da5ad22f5a7b8570891d5b1f32a1984d0638c80df2abce424425743e"
+    },
+    {
+      "label": "stranger_refund",
+      "hash": "0x465a0417b0b0c4fcd50126d17220ea732f6f353844d04e0057745c4f65fe3a80"
+    },
+    {
+      "label": "shop_refund",
+      "hash": "0xad66fced2128cfda673d545efb150fcf090b423a70395e971a837e22b35f2869"
+    },
+    {
+      "label": "pay_self",
+      "hash": "0x16be37d7525d2b3000da6cc2baa94c3afc7e0334ab0ba2e9861aa8957fc6029b"
+    },
+    {
+      "label": "pay_badlink",
+      "hash": "0xeb726c51256be6e18e5e6e612b12ba618d6e1c230312949a31b7f3716c34e4f1"
+    },
+    {
+      "label": "clear_clean_late",
+      "hash": "0x12b104e3b80796f23edbece378b076889483734f58a6c20919530d05a03f6e15"
+    },
+    {
+      "label": "withdraw_shop",
+      "hash": "0x7cde2dffc666364ca0fa62377de122202066341ff8bee3d85cf4c2a191ad1bc3"
+    },
+    {
+      "label": "withdraw_payer",
+      "hash": "0x400eb7da4051813cfed4be6d64e57e656a146598fd9265925b3e5dd7f851c99d"
+    },
+    {
+      "label": "withdraw_again",
+      "hash": "0x16c42892e6d9d9ba3fa3ba69fdc282a6daf5feb7bec24be7fbb1eb90c4a520c8"
+    },
+    {
+      "label": "clear_blocked_again",
+      "hash": "0x657a1c9ede701fb1821c2dc2b4eb03707d69a7d69bb7b78943a8d7bac42b50f5"
+    }
+  ],
+  "pay_blocked": {
+    "hash": "0x8b43edf18edb05ccde34a3b0468c4288b04bec398c1624df2f73bd232acb2e66",
+    "status": "ACCEPTED",
+    "result": "FINISHED_WITH_RETURN",
+    "id": "1"
+  },
+  "payer_before_refund": "9932295579719939364",
+  "clear_blocked_a": {
+    "hash": "0x87f75db4ed643a500affaabf4e0a3bf0c4c1eaa07b64b88a497c5265dd7bf569",
+    "status": "ACCEPTED",
+    "result": "FINISHED_WITH_RETURN"
+  },
+  "clear_blocked_b": {
+    "hash": "0xaa6e968c79b7100161f1358e43dbcd5184c960e508b01876736fdbf53932143a",
+    "status": "ACCEPTED",
+    "result": "FINISHED_WITH_RETURN"
+  },
+  "payer_after_refund": "9928275017269929012",
+  "pay_clean": {
+    "hash": "0x69445b99efd7dfca160510fed3d4f040a20d4aba617df8384b807c589e03d039",
+    "status": "ACCEPTED",
+    "result": "FINISHED_WITH_RETURN",
+    "id": "2"
+  },
+  "clear_clean_early": {
+    "hash": "0xccd592f018ab2fbf8cb9469c43ecbf525e6070744296ccc2a42d7173b9407ebf",
+    "status": "ACCEPTED",
+    "result": "FINISHED_WITH_RETURN"
+  },
+  "pay_refund": {
+    "hash": "0x06d11fc6da5ad22f5a7b8570891d5b1f32a1984d0638c80df2abce424425743e",
+    "status": "ACCEPTED",
+    "result": "FINISHED_WITH_RETURN",
+    "id": "3"
+  },
+  "stranger_refund": {
+    "hash": "0x465a0417b0b0c4fcd50126d17220ea732f6f353844d04e0057745c4f65fe3a80",
+    "status": "ACCEPTED",
+    "result": "FINISHED_WITH_RETURN"
+  },
+  "shop_refund": {
+    "hash": "0xad66fced2128cfda673d545efb150fcf090b423a70395e971a837e22b35f2869",
+    "status": "ACCEPTED",
+    "result": "FINISHED_WITH_RETURN"
+  },
+  "pay_self": {
+    "hash": "0x16be37d7525d2b3000da6cc2baa94c3afc7e0334ab0ba2e9861aa8957fc6029b",
+    "status": "ACCEPTED",
+    "result": "FINISHED_WITH_RETURN"
+  },
+  "pay_badlink": {
+    "hash": "0xeb726c51256be6e18e5e6e612b12ba618d6e1c230312949a31b7f3716c34e4f1",
+    "status": "ACCEPTED",
+    "result": "FINISHED_WITH_RETURN"
+  },
+  "shop_before_release": "8194757732409932667",
+  "clear_clean_late": {
+    "hash": "0x12b104e3b80796f23edbece378b076889483734f58a6c20919530d05a03f6e15",
+    "status": "ACCEPTED",
+    "result": "FINISHED_WITH_RETURN"
+  },
+  "withdraw_shop_owed": "10000000000000000",
+  "withdraw_shop_contract": "50000000000000000",
+  "withdraw_shop_wallet": "8194757732409932667",
+  "withdraw_shop": {
+    "hash": "0x7cde2dffc666364ca0fa62377de122202066341ff8bee3d85cf4c2a191ad1bc3",
+    "status": "FINALIZED",
+    "result": "FINISHED_WITH_RETURN"
+  },
+  "withdraw_payer_owed": "40000000000000000",
+  "withdraw_payer_contract": "40000000000000000",
+  "withdraw_payer_wallet": "9866114688009939364",
+  "withdraw_payer": {
+    "hash": "0x400eb7da4051813cfed4be6d64e57e656a146598fd9265925b3e5dd7f851c99d",
+    "status": "FINALIZED",
+    "result": "FINISHED_WITH_RETURN"
+  },
+  "withdraw_again": {
+    "hash": "0x16c42892e6d9d9ba3fa3ba69fdc282a6daf5feb7bec24be7fbb1eb90c4a520c8",
+    "status": "ACCEPTED",
+    "result": "FINISHED_WITH_RETURN"
+  },
+  "clear_blocked_again": {
+    "hash": "0x657a1c9ede701fb1821c2dc2b4eb03707d69a7d69bb7b78943a8d7bac42b50f5",
+    "status": "ACCEPTED",
+    "result": "FINISHED_WITH_RETURN"
+  }
+}

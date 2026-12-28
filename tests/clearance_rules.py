@@ -48,8 +48,8 @@ class World:
         self.gl.message.sender_address = stub._Address(who)
         self.gl.message.value = value
 
-    def patrol(self, link, status, first=None, code=200):
-        self.web.patrol[link] = (code, {"status": status, "firstClassifiedAt": first})
+    def patrol(self, link, status, since=None, code=200, first=None):
+        self.web.patrol[link] = (code, {"status": status, "statusUpdatedAt": since, "firstClassifiedAt": first or since})
 
     def pay(self, link="shop.example/checkout", hours=24, value=GEN, who=PAYER, to=SHOP):
         self.as_(who, value)
@@ -105,7 +105,7 @@ w.now = T0 + 3 * HOUR
 r = w.call("clear", "1")
 ok("blocked inside the hold refunds at once", r["action"] == "REFUND" and w.paid() == [(PAYER, GEN)])
 p = w.get("1")
-ok("the refund records the fact it rests on", p["state"] == "REFUNDED" and p["paid_to"] == PAYER and p["ruling"]["status"] == "BLOCKED" and p["ruling"]["classified_at"] == iso(T0 + 2 * HOUR))
+ok("the refund records the fact it rests on", p["state"] == "REFUNDED" and p["paid_to"] == PAYER and p["ruling"]["status"] == "BLOCKED" and p["ruling"]["blocked_since"] == iso(T0 + 2 * HOUR))
 ok("the evidence digest follows from the ruling", len(p["ruling"]["evidence"]) == 64)
 ok("held() drops to zero", w.c.held() == 0)
 r = w.call("clear", "1")
@@ -130,6 +130,13 @@ w.now = T0 + 30 * HOUR
 r = w.call("clear", "1")
 ok("blocked exactly when the hold ends releases (the rule is strictly inside the hold)", r["action"] == "RELEASE" and w.paid() == [(SHOP, GEN)])
 ok("the release says the block came after the hold", "after the hold ended" in w.get("1")["ruling"]["why"])
+
+# a page ChainPatrol ALLOWED for a long time and blocked only after the hold: its first classification is not a block
+w = World()
+w.pay()
+w.patrol("shop.example/checkout", "BLOCKED", iso(T0 + 25 * HOUR), first=iso(T0 - 90 * 86400))
+w.now = T0 + 30 * HOUR
+ok("classified early but blocked after the hold releases", w.call("clear", "1")["action"] == "RELEASE" and w.paid() == [(SHOP, GEN)])
 
 for st in ("ALLOWED", "UNKNOWN"):
     w = World()
@@ -157,7 +164,7 @@ ok("a later block does not reopen a released payment", r["ok"] is False and "alr
 # ------------------------------------------------------------------ nothing changes when ChainPatrol cannot be read
 for label, answer in (("unreachable", (200, None)), ("rate limited", (429, {"error": "slow"})), ("an HTML page", (200, b"<html>")),
                       ("cut short", (200, b'{"status":"BLO')), ("an error code", (200, {"status": "UNKNOWN", "code": "parse-error", "message": "x"})),
-                      ("a status it does not know", (200, {"status": "QUARANTINED"})), ("BLOCKED with no time", (200, {"status": "BLOCKED", "firstClassifiedAt": None}))):
+                      ("a status it does not know", (200, {"status": "QUARANTINED"})), ("BLOCKED with no time", (200, {"status": "BLOCKED", "statusUpdatedAt": None, "firstClassifiedAt": iso(T0)}))):
     w = World()
     w.pay()
     w.web.patrol["shop.example/checkout"] = answer
@@ -170,7 +177,7 @@ w = World()
 w.pay()
 w.patrol("shop.example/checkout", "BLOCKED", iso(T0 + HOUR))
 leader = w.m.decide("1", "shop.example/checkout", T0 + 24 * HOUR, T0 + 2 * HOUR, w.m.listing("shop.example/checkout"))
-for field, value in (("action", "RELEASE"), ("status", "ALLOWED"), ("classified_at", iso(T0 + 30 * HOUR)), ("payment", "2"),
+for field, value in (("action", "RELEASE"), ("status", "ALLOWED"), ("blocked_since", iso(T0 + 30 * HOUR)), ("payment", "2"),
                      ("now", T0 + 99 * HOUR), ("hold_end", T0), ("evidence", "0" * 64), ("why", "trust me")):
     forged = dict(leader)
     forged[field] = value

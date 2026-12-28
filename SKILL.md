@@ -9,7 +9,7 @@ description: Pay in GEN through a hold that sends the money back if ChainPatrol 
 
 | Contract | Address | Source |
 |---|---|---|
-| Clearance (Intelligent Contract, holds the GEN) | `0x0499fcCB50E39dCF8c4f373fed79a90dD6d8B477` | `contracts/clearance.py` |
+| Clearance (Intelligent Contract, holds the GEN) | `0x1fad965a27De0E5c27E31b72C8f71CDA218f100E` | `contracts/clearance.py` |
 
 RPC: `https://rpc.bradbury.genlayer.com` (genlayer-js 2.1.0; reads only, sends go to `https://rpc.testnet-chain.genlayer.com`). Page: `https://jspiiv.github.io/clearance/`.
 
@@ -22,16 +22,16 @@ RPC: `https://rpc.bradbury.genlayer.com` (genlayer-js 2.1.0; reads only, sends g
 | `refund(id)` | the recipient only | sends a held payment back to the payer at once |
 | `reclaim(id)` | the payer only | 14 days after the hold ended with nobody clearing, the payment goes home |
 
-`clear` rules from ChainPatrol's `status` and `firstClassifiedAt`:
+`clear` rules from ChainPatrol's `status` and `statusUpdatedAt` (when the block began):
 
 | Action | When | Money |
 |---|---|---|
-| `REFUND` | BLOCKED, first classified before the hold ended (also before the payment was made) | to the payer, final |
-| `RELEASE` | the hold is over and the link was not blocked inside it (ALLOWED, UNKNOWN, or first blocked after the hold) | to the recipient, final |
+| `REFUND` | BLOCKED, by a block that began before the hold ended (also before the payment was made) | to the payer, final |
+| `RELEASE` | the hold is over and the link was not blocked inside it (ALLOWED, UNKNOWN, or blocked only after the hold) | to the recipient, final |
 | `WAIT` | the hold is running and the link is not blocked | nothing moves; the check is recorded |
 | `UNREADABLE` | ChainPatrol unreachable, rate limited, cut off, an error code, an unknown status, or BLOCKED with no time | nothing moves |
 
-Validators compare the whole decision (payment, link, hold end, time, action, status, classification time, evidence
+Validators compare the whole decision (payment, link, hold end, time, action, status, start of the block, evidence
 digest), so a leader cannot keep the action and change a fact. A settled payment ignores every later call.
 
 ## Workflow
@@ -49,5 +49,6 @@ list: two clears of one payment can overlap, and only one of them moves the mone
 ## Limits
 
 - ChainPatrol is the only list read. A scam it never classifies is released after the hold.
-- The link is the page as named by the payer, a host with an optional path; a query string is refused.
+- The link is the page as named by the payer, a host with an optional path; a query string is refused. A payer could
+  name a page that is already blocked, so a recipient checks it with `get(id)` and delivers only once RELEASED.
 - Testnet GEN on Bradbury only.

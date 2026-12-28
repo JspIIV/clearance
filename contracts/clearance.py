@@ -10,7 +10,7 @@ pay(recipient, link, hold_hours) holds the GEN sent and names the page that aske
 key to it after that, not the payer and not the recipient:
 
   clear(id)    anybody, any time. Validators ask ChainPatrol about the link:
-                 BLOCKED, first classified before the hold ends   -> REFUNDED to the payer
+                 BLOCKED, by a block that began before the hold ends -> REFUNDED to the payer
                  the hold is over, and no such block               -> RELEASED to the recipient
                  the hold is not over, and no block yet            -> nothing changes, the payment stays held
                  ChainPatrol unreadable, or an answer the contract does not know -> nothing changes
@@ -18,9 +18,11 @@ key to it after that, not the payer and not the recipient:
   reclaim(id)  the payer only, and only 14 days after the hold ended with nobody clearing: the money goes home
                rather than staying stuck if the list cannot be read
 
-The rule is the time ChainPatrol first classified the link, not the moment someone happens to call: a page blocked
-after the hold ended does not claw back a payment that already cleared its hold, and a page blocked before the
-payment was made refunds it. A settled payment is final, and a second clear of it does nothing. No model is asked
+The rule is the time the block on the link began (ChainPatrol's statusUpdatedAt), not the moment someone happens to
+call: a page blocked only after the hold ended does not claw back a payment that already cleared its hold, and a page
+blocked before the payment was made refunds it. firstClassifiedAt is not used: ChainPatrol may have classified the page
+as ALLOWED first. A block ChainPatrol itself has lifted no longer counts. The payer names the page, so a recipient
+should check it with get(id) and deliver only once the payment is RELEASED. A settled payment is final, and a second clear of it does nothing. No model is asked
 anything; Internet Court's ruling here is a fact read from a public list, bound field by field.
 """
 
@@ -82,18 +84,18 @@ def _json(res):
 # ------------------------------------------------------------------ the listing
 
 def read_listing(status: int, doc):
-    """(status, first classified as given, its milliseconds) from ChainPatrol's answer, or None if the answer is not
-    a clean one: an HTTP error, an error code, a status the court does not know, or a block with no time."""
+    """(status, when the block began as given, its milliseconds) from ChainPatrol's answer, or None if the answer is
+    not a clean one: an HTTP error, an error code, a status the court does not know, or a block with no start."""
     if status != 200 or not isinstance(doc, dict) or doc.get("code") or doc.get("message"):
         return None
     st = str(doc.get("status", ""))
     if st not in ("BLOCKED", "ALLOWED", "UNKNOWN"):
         return None
-    first = doc.get("firstClassifiedAt")
     if st != "BLOCKED":
         return (st, "", -1)
-    ms = iso_ms(first)
-    return (st, str(first), ms) if ms > 0 else None
+    since = doc.get("statusUpdatedAt")
+    ms = iso_ms(since)
+    return (st, str(since), ms) if ms > 0 else None
 
 
 def listing(link: str):
@@ -118,15 +120,15 @@ def decide(pid: str, link: str, hold_end: int, now: int, listed) -> dict:
     """What a clear of payment pid does, from ChainPatrol's answer and the time. Pure, so validators recompute it."""
     out = {"payment": pid, "link": link, "hold_end": hold_end, "now": now}
     if listed is None:
-        out.update({"action": UNREADABLE, "status": "", "classified_at": "",
+        out.update({"action": UNREADABLE, "status": "", "blocked_since": "",
                     "why": "ChainPatrol could not be read cleanly. Nothing changed; clear again later."})
         return out
-    status, classified, ms = listed
-    out.update({"status": status, "classified_at": classified})
+    status, since, ms = listed
+    out.update({"status": status, "blocked_since": since})
     if status == "BLOCKED" and ms < hold_end * 1000:
-        out.update({"action": REFUND, "why": "ChainPatrol first blocked " + link + " at " + classified + ", before the hold ended. The payment goes back to the payer."})
+        out.update({"action": REFUND, "why": "ChainPatrol has blocked " + link + " since " + since + ", before the hold ended. The payment goes back to the payer."})
     elif now >= hold_end:
-        tail = (" (first blocked at " + classified + ", after the hold ended)") if status == "BLOCKED" else (" (" + status + ")")
+        tail = (" (blocked only since " + since + ", after the hold ended)") if status == "BLOCKED" else (" (" + status + ")")
         out.update({"action": RELEASE, "why": "The hold is over and ChainPatrol did not block " + link + " inside it" + tail + ". The payment goes to the recipient."})
     else:
         out.update({"action": WAIT, "why": "ChainPatrol does not block " + link + " (" + status + ") and the hold runs " + str(hold_end - now) + " s more. The payment stays held."})
@@ -135,7 +137,7 @@ def decide(pid: str, link: str, hold_end: int, now: int, listed) -> dict:
 
 
 def evidence(got: dict) -> str:
-    keys = ("payment", "link", "hold_end", "now", "action", "status", "classified_at")
+    keys = ("payment", "link", "hold_end", "now", "action", "status", "blocked_since")
     body = json.dumps({k: got.get(k) for k in keys}, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
@@ -249,7 +251,7 @@ class Clearance(gl.contract.Contract):
         def agree(leaders_res) -> bool:
             if not isinstance(leaders_res, gl.vm.Return) or not isinstance(leaders_res.calldata, dict):
                 return False
-            # the action, the status and the classification time are all bound: a leader cannot keep the action
+            # the action, the status and the start of the block are all bound: a leader cannot keep the action
             # and change the fact it rests on, or the other way round
             return decide(pid, link, hold_end, now, listing(link)) == leaders_res.calldata
 
@@ -257,7 +259,7 @@ class Clearance(gl.contract.Contract):
         action = str(got.get("action", "")) if isinstance(got, dict) else ""
         if action in (REFUND, RELEASE) and got.get("evidence") != evidence(got):
             return json.dumps({"ok": False, "id": pid, "error": "the ruling does not match its evidence; nothing changed"})
-        ruling = {"action": action, "status": got.get("status", ""), "classified_at": got.get("classified_at", ""),
+        ruling = {"action": action, "status": got.get("status", ""), "blocked_since": got.get("blocked_since", ""),
                   "why": got.get("why", ""), "evidence": got.get("evidence", ""), "checked_at": now}
         if action == REFUND:
             self._settle(p, REFUNDED, p["payer"], {"ruling": ruling})
@@ -326,8 +328,8 @@ class Clearance(gl.contract.Contract):
     @gl.public.view
     def policy(self) -> str:
         return json.dumps({
-            "listing": "ChainPatrol's public asset check for the payment's page: status, and firstClassifiedAt for a blocked page",
-            "refund_when": "BLOCKED, first classified before the hold ends (also before the payment was made)",
+            "listing": "ChainPatrol's public asset check for the payment's page: status, and statusUpdatedAt for a blocked page",
+            "refund_when": "BLOCKED, by a block that began before the hold ends (also before the payment was made)",
             "release_when": "the hold is over and the page was not blocked inside it",
             "wait_when": "the hold is not over and the page is not blocked",
             "nothing_when": "ChainPatrol unreadable or an unknown answer",
